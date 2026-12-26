@@ -21,7 +21,7 @@ extern int os9x_padindex,os9x_netpadindex;
 
 static __attribute__((aligned(64))) uint8 net_pkt_recv[NET_PKT_LEN],net_pkt_send[NET_PKT_LEN];
 static __attribute__((aligned(64))) uint8 net_buffer[0x2000];
-static char str_id[256];
+static char str_id[sizeof(os9x_nickname) + sizeof(shortrom_filename) + 2];
 
 int psp_initadhocgame(void){
 	int retval;
@@ -31,7 +31,7 @@ int psp_initadhocgame(void){
 	if (psp_load_adhoc_drivers() < 0)
 		return -2;
 
-	sprintf(str_id,"%s\\/%s",os9x_nickname,shortrom_filename);
+	snprintf(str_id, sizeof(str_id), "%s\\/%s", os9x_nickname, shortrom_filename);
 
 	if((adhocInit(str_id) >= 0) && (adhocSelect() >=0)) { //init adhoc
 		if (g_Server) os9x_conId = 1;
