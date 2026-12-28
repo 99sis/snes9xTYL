@@ -538,6 +538,7 @@ bool8 S9xUnfreezeGame (const char *filename)
 	bool8 bRet;
 	S9xSuspendSoundProcess();
 	bRet = S9xUnfreezeGame_Internal(filename);
+	mode7_cache_dirty = 1;
 	//debug_dump("LoadSnap");
 	S9xResumeSoundProcess();
 	return bRet;

@@ -148,6 +148,7 @@ void pspDrawHiResClippedTile16 (uint32 Tile, s32 x,s32 y,
 void pspDrawLargePixel16 (uint32 Tile, s32 x,s32 y,
 		       uint32 StartPixel, uint32 Pixels,
 		       uint32 StartLine, uint32 LineCount,short realZ2);
+void pspDrawBGMode7BackgroundIndexed (uint8 D);
 
 
 
@@ -448,6 +449,23 @@ void pspDrawOBJS (bool8 OnMain, uint8 D, uint8 drawmode) {
   s32 Xs,Ys;
   int speZ;
   uint32 BaseTile, Tile;
+
+  if (last_palette)
+  {
+      last_palette = 0;
+      clut = (u16*)NO_CPU_CACHE(&clut256[0]);
+      memcpy(clut, IPPU.ScreenColors, 256 * 2);
+      if (rendering_beware_fix16)
+      {
+          for (int i = 0; i < 256; i++)
+          {
+              if (clut[i] == fixedcol16)
+                  clut[i] ^= 1 << 10;
+          }
+      }
+      clut[0] |= 0x8000;
+      sceGuClutLoad(256 / 16, clut);
+  }
     
   GPUPack.BG.BitShift = 4;
   current_bitshift=TILE_4BIT;
@@ -1492,7 +1510,13 @@ void pspRenderScreen (uint8 *Screen, bool8 sub, uint8 D, uint8 drawmode)
 		bg = 0;
 	    }
 		void pspDrawBGMode7Background16 (uint8 *Screen, int bg);
-		pspDrawBGMode7Background16 (Screen, bg);
+		if (bg == 0)
+		{
+			if (TO_DRAW(0))
+				pspDrawBGMode7BackgroundIndexed (D);
+		}
+		else
+			pspDrawBGMode7Background16 (Screen, bg);
 	    /*if (sub || !SUB_OR_ADD(0))
 	    {
 
@@ -2293,6 +2317,72 @@ void pspDrawBackgroundOffset (uint32 BGMode, uint32 bg, uint8 Z1, uint8 Z2)
 #endif
 
 #if 1
+void pspDrawBGMode7BackgroundIndexed (uint8 D)
+{
+    if (!mode7_texture)
+        return;
+
+    if (GPUPack.GFX.r2130 & 1)
+    {
+        if (IPPU.DirectColourMapsNeedRebuild)
+            S9xBuildDirectColourMaps ();
+
+        clut = (u16*)NO_CPU_CACHE(&clut256[0]);
+        memcpy(clut, DirectColourMaps[0], 256 * 2);
+        if (rendering_beware_fix16)
+        {
+            for (int i = 0; i < 256; i++)
+            {
+                if (clut[i] == fixedcol16)
+                    clut[i] ^= 1 << 10;
+            }
+        }
+        clut[0] |= 0x8000;
+        sceGuClutMode(GU_PSM_5551, 0, 255, 0);
+        sceGuClutLoad(256 / 16, clut);
+        last_palette = 1;
+    }
+
+    sceGuEnable(GU_TEXTURE_2D);
+    sceGuEnable(GU_ALPHA_TEST);
+    sceGuAlphaFunc(GU_EQUAL, 0, 0x1);
+    sceGuEnable(GU_DEPTH_TEST);
+    sceGuDepthFunc(GU_GREATER);
+    sceGuDepthMask(GU_FALSE);
+    sceGuTexMode(GU_PSM_T8, 0, 0, 0);
+    sceGuTexImage(0, 256, 256, 256, mode7_texture);
+    sceGuTexFilter(GU_NEAREST, GU_NEAREST);
+    sceGuTexFunc(GU_TFX_REPLACE, GU_TCC_RGBA);
+    sceGuTexWrap(GU_CLAMP, GU_CLAMP);
+
+    const uint32 starty = GPUPack.GFX.StartY;
+    const uint32 endy = GPUPack.GFX.EndY;
+    struct Vertex *vertices = (struct Vertex*)sceGuGetMemory(8 * sizeof(struct Vertex));
+    if (!vertices)
+        return;
+
+    struct Vertex *v = vertices;
+    for (int x = 0; x < 256; x += 64)
+    {
+        v->u = x;
+        v->v = starty;
+        v->x = x;
+        v->y = starty;
+        v->z = 5 + D;
+        v++;
+
+        v->u = x + 64;
+        v->v = endy + 1;
+        v->x = x + 64;
+        v->y = endy + 1;
+        v->z = 5 + D;
+        v++;
+    }
+
+    sceGuDrawArray(GU_SPRITES, GU_TEXTURE_16BIT | GU_VERTEX_16BIT | GU_TRANSFORM_2D,
+        8, 0, vertices);
+}
+
 void pspDrawBGMode7Background16 (uint8 *Screen, int bg)
 {
 #if 1

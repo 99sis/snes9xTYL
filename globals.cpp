@@ -260,6 +260,8 @@ uint8 BGSizes [2] = {
     8, 16
 };
 uint16 __attribute__((aligned(64))) DirectColourMaps [8][256];
+uint8 *mode7_texture = NULL;
+uint8 mode7_cache_dirty = 1;
 
 
 

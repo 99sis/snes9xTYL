@@ -651,6 +651,7 @@ void S9xStartScreenRefresh ()
 
 extern void DrawBGMode7Background16New (uint16 *Screen, int bg);
 extern void DrawBGMode7Background16PrioNew (uint16 *Screen, int bg, uint32 prio);
+extern void DrawBGMode7Background8New (uint8 *Screen, int bg);
 
 
 
@@ -2329,6 +2330,56 @@ void pspS9xUpdateScreenFix(void);
 extern int32 os9x_specialskipframe;
 extern int swap_buf;
 
+static bool8 CanUseMode7IndexRenderer ()
+{
+    if (os9x_softrendering < 2)
+        return FALSE;
+    if (PPUPack.PPU.BGMode != 7)
+        return FALSE;
+    if (ROM_GLOBAL[0x2133] & 0x40)
+        return FALSE;
+    if (PPUPack.PPU.ForcedBlanking || os9x_easy)
+        return FALSE;
+    if (GPUPack.GFX.Pseudo &&
+        (IPPU.Clip[0].Count[0] || IPPU.Clip[1].Count[0]))
+        return FALSE;
+    if (!(GPUPack.GFX.r212c & 1) || (PPUPack.PPU.BG_Forced & 1))
+        return FALSE;
+    if (ON_SUB(0))
+    {
+        if (IPPU.Clip[0].Count[0] != IPPU.Clip[1].Count[0])
+            return FALSE;
+        for (uint32 c = 0; c < IPPU.Clip[0].Count[0]; c++)
+        {
+            if (IPPU.Clip[0].Left[c][0] != IPPU.Clip[1].Left[c][0] ||
+                IPPU.Clip[0].Right[c][0] != IPPU.Clip[1].Right[c][0])
+                return FALSE;
+        }
+    }
+    if (IPPU.ClipFixMaxCount || IPPU.FixColorCount || IPPU.MainColorCount)
+        return FALSE;
+    if (!mode7_texture)
+        return FALSE;
+    return TRUE;
+}
+
+static void PrepareMode7IndexBuffer ()
+{
+    uint8 *buffer = (uint8*)CACHE_ON(mode7_texture);
+    const uint32 starty = GPUPack.GFX.StartY;
+    const uint32 endy = GPUPack.GFX.EndY;
+    const bool8 fullCoverage =
+        (PPUPack.PPU.Mode7Repeat == 0 || PPUPack.PPU.Mode7Repeat == 3) &&
+        IPPU.Clip[0].Count[0] == 0;
+
+    if (!fullCoverage)
+        memset(buffer + starty * 256, 0, (endy - starty + 1) * 256);
+
+    GPUPack.GFX.pCurrentClip = &IPPU.Clip[0];
+    DrawBGMode7Background8New(buffer, 0);
+    sceKernelDcacheWritebackAll();
+}
+
 void S9xUpdateScreen (){
 	os9x_renderingpass++;
    
@@ -2385,6 +2436,15 @@ void S9xUpdateScreen (){
     
     
   if (starty>endy) return;  	  
+
+  if (CanUseMode7IndexRenderer())
+  {
+      PrepareMode7IndexBuffer();
+      pspS9xUpdateScreen();
+      ResetClipWindowsFix();
+      return;
+  }
+
   switch(os9x_softrendering)
   {
   case 1:

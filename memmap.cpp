@@ -427,7 +427,8 @@ bool8 CMemory::Init ()
 	tile_texture[0]=(u8*)(0x44000000+2*512*272*2+256*240*2+3*256*256*2+256*2*3);
 	tile_texture[1]=tile_texture[0]+512*512;
 	tile_texture[2]=tile_texture[1]+512*512;  //here we're very close to the 2MB limit...
-//	VRAMmode7=tile_texture[2]+512*512;
+	mode7_texture=tile_texture[2]+512*512;
+	mode7_cache_dirty=1;
 	
 
     IPPU.TileCache [TILE_2BIT] = (uint8 *) malloc (MAX_2BIT_TILES * (128+8));
