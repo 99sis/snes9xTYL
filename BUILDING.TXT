@@ -13,6 +13,16 @@ To build without homehook and adhoc, type "make me"
 To build with homehook, type "make mehome"
 To build with homehook and adhoc, type "make mehomeadhoc"
 
+To build the cm version
+--------------------------
+To build cm version, type "make cm"
+
+To build the distributable package
+----------------------------------
+To build, type "make release"
+Then zip archive packed both of me (mehomeadhoc) and cm
+versions will be created in the "Release" directory.
+
 About each versions
 --------------------------
 The user version works on user mode so it can work on HBL.
