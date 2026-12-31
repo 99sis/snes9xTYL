@@ -79,6 +79,7 @@ extern int current_bitshift;
 
 
 void tile_askforreset(s32 addr){	
+	mode7_cache_dirty = 1;
 	if (tile_cache_reset) return;
 	if (addr==-1)	{tile_cache_reset=1;	return;}
 	tile_resetask++;

@@ -149,6 +149,8 @@ extern uint32 even_high [4][16];
 extern uint32 even_low [4][16];
 extern SBG BG;
 extern uint16 DirectColourMaps [8][256];
+extern uint8 *mode7_texture;
+extern uint8 mode7_cache_dirty;
 
 extern uint8 add32_32 [32][32];
 extern uint8 add32_32_half [32][32];
