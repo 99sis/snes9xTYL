@@ -28,3 +28,14 @@ clean: makefile_multi
 	(cd psp/mediaengineprx; make clean)
 	(cd psp/homehookprx; make clean)
 	rm -f mediaengine.prx homehook.prx
+
+release: clean
+	mkdir -p Release/snes9xTYLcm_mod/DATA Release/snes9xTYLme_mod/DATA
+	cp -p data/snesadvance.dat Release/snes9xTYLme_mod/DATA
+	cp -p data/snesadvance.dat Release/snes9xTYLcm_mod/DATA
+	cp -p README.md CHANGELOG.md Release
+	$(MAKE) clean && $(MAKE) cm || exit 1
+	cp -p EBOOT.PBP Release/snes9xTYLcm_mod
+	$(MAKE) clean && $(MAKE) mehomeadhoc || exit 1
+	cp -p EBOOT.PBP mediaengine.prx homehook.prx Release/snes9xTYLme_mod
+	(cd Release; zip -r snes9xTYL_mod.zip Releases.md README.md CHANGELOG.md snes9xTYLcm_mod snes9xTYLme_mod)
